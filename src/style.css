@@ -606,6 +606,12 @@ input[type="color"]::-webkit-color-swatch {
 .backup {
   gap: 7px;
 }
+.storage-note {
+  color: var(--sub);
+  font-size: 11px;
+  line-height: 1.45;
+  margin: 5px 0 9px;
+}
 .backup button {
   font-size: 12px;
 }

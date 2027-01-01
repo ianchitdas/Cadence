@@ -1,4 +1,4 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 mod db;
 use db::{Plan, Result, Snapshot, Store};
 use serde::{Deserialize, Serialize};

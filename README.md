@@ -4,14 +4,14 @@
 
 # Cadence
 
-![Platform](https://img.shields.io/badge/Platform-Windows-0078D4?style=flat-square&logo=windows&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows-555555?style=flat-square)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=141414)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Local--First-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![Offline](https://img.shields.io/badge/Network-Offline%20%26%20Private-28C840?style=flat-square)
 
-Cadence is a local Windows year planner. January through December share one continuous, 31-column wall grid that fits the window without scrolling. The database starts empty. The desktop app uses the system WebView2 runtime, bundled Inter, and SQLite; it does not call any external service or require an account.
+Cadence is a local year planner for the web, macOS, and Windows. January through December share one continuous, 31-column wall grid that fits the window without scrolling. The database starts empty. The desktop app uses the system WebView (WebKit on macOS, WebView2 on Windows), bundled Inter, and SQLite. The web version saves to the current browser profile and does not need a server or account.
 
 ## Screenshots
 
@@ -42,26 +42,56 @@ Cadence is a local Windows year planner. January through December share one cont
 
 ## Run from source
 
-Install Node.js 22.18 or newer, npm, stable Rust with the Windows MSVC target, Visual Studio Build Tools with **Desktop development with C++** and the Windows SDK, and Microsoft Edge WebView2 Runtime. From the project directory:
+Install Node.js 22.18 or newer and npm. To try Cadence in a browser:
 
-```powershell
+```sh
 npm ci
+npm run dev:web
+```
+
+Open `http://127.0.0.1:1420`. Calendar data is saved in that browser profile's local storage. It is separate from the desktop SQLite database and is not uploaded to the host. Use **Settings → Export JSON** and **Restore JSON** to move a calendar between browsers or devices.
+
+For a production-like static build, run `npm run build:web`, then serve the generated `dist` directory with any static file server. To try it from GitHub, push the branch to a repository, enable **Settings → Pages → GitHub Actions**, and run the **Deploy web app** workflow (or merge it to `main`). The completed workflow shows the deployed URL in its deployment summary.
+
+To run the Tauri desktop app, also install stable Rust. On Windows, install the Windows MSVC target, Visual Studio Build Tools with **Desktop development with C++** and the Windows SDK, and Microsoft Edge WebView2 Runtime. On macOS, install Xcode Command Line Tools (`xcode-select --install`). Then run:
+
+```sh
 npm run tauri dev
 ```
 
-The desktop command starts Vite and the native application together. Opening the Vite URL in a browser alone does not provide the SQLite backend.
+The desktop command starts Vite and the native application together, using SQLite for desktop storage.
+
+## Host the web version on GitHub Pages
+
+The repository includes a GitHub Actions workflow that builds the static web app and deploys `dist` to GitHub Pages whenever `main` changes. In the repository's **Settings → Pages**, select **GitHub Actions** as the build and deployment source. If your default branch is named something other than `main`, update the workflow's push trigger.
+
+Vite sets the correct subpath automatically for project sites such as `https://OWNER.github.io/REPOSITORY/`. For a custom domain or a root site, set the workflow build step's `VITE_BASE_PATH` to `/`.
+
+GitHub Pages can build from private repositories on eligible plans, but a private repository does not make its Pages site private. GitHub's access-controlled private Pages publishing is available for organization-owned sites on GitHub Enterprise Cloud. A Pages site from a personal account is public. The calendar itself stays in each visitor's browser profile either way; the site does not send event data to GitHub. See GitHub's docs for [private Pages access control](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/about-privately-published-github-pages-sites) and [repository plan availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#who-can-use-github-pages).
+
+## macOS release
+
+The **Desktop builds** GitHub Actions workflow builds the macOS `.app` and `.dmg` and the Windows NSIS `.exe` on their respective hosted runners. It runs for pull requests and pushes to `main`; download the matching artifact from the completed Actions run. The local commands below produce the platform bundles.
+
+Build on a Mac with:
+
+```sh
+npm run tauri:mac
+```
+
+The app bundle and disk image are written under `src-tauri/target/release/bundle/macos/` and `src-tauri/target/release/bundle/dmg/`. Local builds are unsigned; macOS may require opening the app from Finder and approving it in **Privacy & Security**.
 
 ## Windows release and installation
 
 ```powershell
-npm run tauri build -- --bundles nsis
+npm run tauri:windows
 ```
 
-Run the resulting setup executable under `src-tauri/target/release/bundle/nsis/`. The standalone desktop executable is `src-tauri/target/release/cadence.exe`. Install WebView2 first on a machine that lacks it. Dependency and installer-tool downloads are needed for the first build, not for normal use. Local builds are unsigned.
+On Windows, run the resulting setup executable under `src-tauri/target/release/bundle/nsis/`. The standalone desktop executable is `src-tauri/target/release/cadence.exe`. Install WebView2 first on a machine that lacks it. Dependency and installer-tool downloads are needed for the first build, not for normal use. Local builds are unsigned.
 
 ## Storage and backups
 
-All-day boundaries are inclusive ISO calendar dates, not timestamps. SQLite storage is under `%LOCALAPPDATA%\studio.cadence.yearplanner\cadence.sqlite3`. Events, categories, and appearance persist locally. **Settings → Export JSON** saves a versioned snapshot (`cadence-backup.json`). **Restore JSON** validates it and asks before replacing the calendar. Restoration is transactional and undoable. Undo/redo keeps the last 32 edits during the current application session.
+All-day boundaries are inclusive ISO calendar dates, not timestamps. Desktop SQLite storage uses the operating system's app data directory (on Windows, `%LOCALAPPDATA%\studio.cadence.yearplanner\cadence.sqlite3`; on macOS, `~/Library/Application Support/studio.cadence.yearplanner/cadence.sqlite3`). Browser calendars use local storage for the current site and browser profile. **Settings → Export JSON** saves a versioned snapshot (`cadence-backup.json`). **Restore JSON** validates it and asks before replacing the calendar. Restoration is transactional and undoable. Undo/redo keeps the last 32 edits during the current application session.
 
 ## Structure and verification
 

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { isTauri } from "@tauri-apps/api/core";
 import type { ReactNode } from "react";
 import { Check, Plus, X, Trash2, Download, Upload } from "lucide-react";
-import { invoke } from "@tauri-apps/api/core";
 import type { Plan, PlanEvent, Point, Theme } from "./model";
 import { palette } from "./model";
+import { exportBackup, readBackup } from "./persistence";
 export function Dialog({
   title,
   point,
@@ -481,13 +482,19 @@ export function Settings({
         ))}
       </div>
       <h3>Local backup</h3>
+      {!isTauri() && (
+        <p className="storage-note">
+          Calendar data stays in this browser profile. The hosting site does not
+          receive it.
+        </p>
+      )}
       <div className="backup">
         <button
           type="button"
           className="outline"
           onClick={() =>
             void run(async () => {
-              if (await invoke("export_backup"))
+              if (await exportBackup())
                 setMsg("Saved a backup of your current calendar.");
             })
           }
@@ -500,7 +507,7 @@ export function Settings({
           className="outline"
           onClick={() =>
             void run(async () =>
-              setRestore(await invoke<Plan | null>("read_backup")),
+              setRestore(await readBackup()),
             )
           }
         >

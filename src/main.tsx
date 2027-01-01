@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   ChevronLeft,
@@ -23,6 +23,7 @@ import Calendar from "./YearWall";
 import { Editor, Dialog, Settings } from "./Dialogs";
 import { iso, localToday, pretty } from "./calendar";
 import type { Plan, PlanEvent, Snapshot, Point, Theme } from "./model";
+import { loadSnapshot, saveChange } from "./persistence";
 type State = Snapshot & { undo: boolean; redo: boolean };
 type Modal =
   | { kind: "event"; e: PlanEvent; point?: Point }
@@ -41,7 +42,7 @@ function App() {
   const plan = state?.plan;
   async function load() {
     try {
-      setState(await invoke<State>("snapshot"));
+      setState(await loadSnapshot());
       fail("");
     } catch (e) {
       fail(String(e));
@@ -53,6 +54,7 @@ function App() {
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
+    if (!isTauri()) return;
     const win = getCurrentWindow();
     let unlisten: (() => void) | undefined;
     void win
@@ -93,11 +95,7 @@ function App() {
     locked.current = true;
     try {
       setState(
-        await invoke<State>("change", {
-          revision: state.revision,
-          action,
-          plan: next ?? null,
-        }),
+        await saveChange(state.revision, next, action),
       );
       fail("");
     } catch (e) {
@@ -228,8 +226,7 @@ function App() {
         {error ? (
           <>
             <p>
-              Unable to open the local calendar. Launch Cadence with its desktop
-              executable or npm run tauri dev.
+              Unable to open the local calendar. Try reloading Cadence.
             </p>
             <small>{error}</small>
             <button className="outline" onClick={load}>
@@ -313,32 +310,34 @@ function App() {
             >
               <SlidersHorizontal />
             </button>
-            <div className="wincontrols">
-              <button
-                className="winbtn min"
-                title="Minimize"
-                aria-label="Minimize"
-                onClick={() => void getCurrentWindow().minimize()}
-              >
-                <Minus />
-              </button>
-              <button
-                className="winbtn max"
-                title={maximized ? "Restore" : "Maximize"}
-                aria-label={maximized ? "Restore" : "Maximize"}
-                onClick={() => void getCurrentWindow().toggleMaximize()}
-              >
-                {maximized ? <Copy /> : <Square />}
-              </button>
-              <button
-                className="winbtn close"
-                title="Close"
-                aria-label="Close"
-                onClick={() => void getCurrentWindow().close()}
-              >
-                <X />
-              </button>
-            </div>
+            {isTauri() && (
+              <div className="wincontrols">
+                <button
+                  className="winbtn min"
+                  title="Minimize"
+                  aria-label="Minimize"
+                  onClick={() => void getCurrentWindow().minimize()}
+                >
+                  <Minus />
+                </button>
+                <button
+                  className="winbtn max"
+                  title={maximized ? "Restore" : "Maximize"}
+                  aria-label={maximized ? "Restore" : "Maximize"}
+                  onClick={() => void getCurrentWindow().toggleMaximize()}
+                >
+                  {maximized ? <Copy /> : <Square />}
+                </button>
+                <button
+                  className="winbtn close"
+                  title="Close"
+                  aria-label="Close"
+                  onClick={() => void getCurrentWindow().close()}
+                >
+                  <X />
+                </button>
+              </div>
+            )}
           </div>
         </nav>
       )}
