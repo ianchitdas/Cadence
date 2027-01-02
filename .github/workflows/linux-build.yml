@@ -2,7 +2,9 @@ name: Linux build
 
 on:
   push:
-    branches: [linux-support]
+    branches: [main, linux-support]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
