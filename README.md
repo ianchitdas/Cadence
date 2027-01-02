@@ -59,6 +59,27 @@ npm run tauri build -- --bundles nsis
 
 Run the resulting setup executable under `src-tauri/target/release/bundle/nsis/`. The standalone desktop executable is `src-tauri/target/release/cadence.exe`. Install WebView2 first on a machine that lacks it. Dependency and installer-tool downloads are needed for the first build, not for normal use. Local builds are unsigned.
 
+## Linux
+
+The Rust and frontend code is platform-neutral; on Linux the same sources build against GTK 3 and WebKitGTK instead of Win32 and WebView2. A GitHub Actions workflow (`.github/workflows/linux-build.yml`) builds continuously and publishes `.deb` and AppImage artifacts.
+
+Prerequisites: Node.js 22, npm, stable Rust, and the distribution packages that WebKitGTK is developed against, e.g. on Debian/Ubuntu:
+
+```bash
+sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+```
+
+Then, from the project directory:
+
+```bash
+npm ci
+npm run tauri dev        # development
+npm run tauri build -- --bundles deb,appimage
+```
+
+Bundle outputs land under `src-tauri/target/release/bundle/deb/` and `.../appimage/`. The AppImage is self-contained; for the `.deb` package, install WebKitGTK 4.1 (pulled in automatically by the package dependencies) through your distribution. Linux builds are unsigned.
+
 ## Storage and backups
 
 All-day boundaries are inclusive ISO calendar dates, not timestamps. SQLite storage is under `%LOCALAPPDATA%\studio.cadence.yearplanner\cadence.sqlite3`. Events, categories, and appearance persist locally. **Settings → Export JSON** saves a versioned snapshot (`cadence-backup.json`). **Restore JSON** validates it and asks before replacing the calendar. Restoration is transactional and undoable. Undo/redo keeps the last 32 edits during the current application session.
